@@ -1,52 +1,144 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
-    <title>Entity Relationship Diagram Editor</title>
+    <title>ER Diagram Editor</title>
+    <meta name="description" content="Create and edit entity–relationship diagrams in the browser.">
+    <meta name="theme-color" content="#f6f6f7">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="index.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 </head>
 
 <body>
-    <div class="toolbar">
-        <div id="diagram-new" class="button new" title="New Document"
-            style="background-image: url(icons/file.svg);"></div>
-        <div id="upload-json-btn" class="button open" title="Open Document"
-            style="background-image: url(icons/upload.svg);"></div>
-        <div id="download-json" class="button save" title="Save Document"
-            style="background-image: url(icons/file-download.svg);"></div>
-        <div class="hline"></div>
-        <div id="add-entity" class="button addentity" title="Add Entity" style="background-image: url(icons/file-plus-rotate-90.svg);">
-        </div>
-        <div id="undo-btn" class="button undo" title="Undo" style="background-image: url(icons/flip-backward.svg);">
-        </div>
-        <div id="redo-btn" class="button redo" title="Redo" style="background-image: url(icons/flip-forward.svg);">
-        </div>
-        <div id="fit-content" class="button view" title="View to Content"
-            style="background-image: url(icons/search.svg);"></div>
-        <div class="hline"></div>
-        <div id="export-png" class="button export" title="Export" style="background-image: url(icons/image-download.svg);"></div>
-    </div>
-    <div class="toolbar zoom">
-        <div class="button" id="decrease-zoom" style="background-image: url(icons/zoom-out.svg);"></div>
-        <div id="zoom-text">100%</div>
-        <div class="button" id="increase-zoom" style="background-image: url(icons/zoom-in.svg);"></div>
-    </div>
-    <div id="projectname"></div>
-    <svg></svg>
-    <button id="back-to-content" style="display: none;">Back to content</button>
-    <div id="contextmenu" tabindex="-1">
-        <div class="item" id="add-attribute-button" style="background-image: url(icons/plus.svg);">Add Attribute</div>
-        <div class="item" id="add-recursive-relation-button" style="background-image: url(icons/recursive-relation.svg);">Add Recursive Relation</div>
-        <div class="item" id="set-primary-key" style="background-image: url(icons/key.svg);">Set as primary key</div>
-        <div class="item" id="toggle-partial-key" style="background-image: url(icons/partial-key.svg);">Set as partial key</div>
-        <div class="item" id="toggle-weak-entity" style="background-image: url(icons/weak-entity.svg);">Mark as weak entity</div>
-        <div class="item" id="toggle-identifying-relation" style="background-image: url(icons/identifying-relation.svg);">Mark as identifying relation</div>
-        <div class="item" id="delete-button" style="background-image: url(icons/trash.svg); color: #E53935;">Delete
+    <!-- The diagram canvas must stay the first <svg> in the document: ERDiagram selects it via "svg". -->
+    <svg id="diagram" aria-label="Diagram canvas"></svg>
+
+    <div id="empty-state" class="empty-state" hidden>
+        <div class="empty-state-card">
+            <p class="empty-state-title">Your canvas is empty</p>
+            <p class="empty-state-text">Add an entity to start modelling. Drag one entity onto another to connect them.</p>
+            <button type="button" class="btn btn-primary" id="empty-add-entity">
+                <span class="icon i-entity"></span>Add entity<kbd>E</kbd>
+            </button>
         </div>
     </div>
+
+    <header class="topbar">
+        <div class="panel doc" title="ER Diagram Editor">
+            <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6.5 9H18.5M6.5 9V19" stroke="#a1a1aa" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+                <rect x="1" y="5" width="11" height="8" rx="2.2" fill="#FFD233" stroke="#D9A400" stroke-width="1"/>
+                <path d="M18.5 5.5L23 9L18.5 12.5L14 9Z" fill="#C6F2CE" stroke="#5DB67A" stroke-width="1" stroke-linejoin="round"/>
+                <ellipse cx="6.5" cy="19.5" rx="5" ry="3" fill="#74C9FF" stroke="#2F9BDB" stroke-width="1"/>
+            </svg>
+            <span class="doc-divider" aria-hidden="true"></span>
+            <div id="projectname" role="button" tabindex="0" data-tooltip="Rename document"></div>
+        </div>
+
+        <nav class="panel toolbar" aria-label="Tools">
+            <button type="button" id="diagram-new" class="button" aria-label="New document"
+                data-tooltip="New document"><span class="icon i-new"></span></button>
+            <button type="button" id="upload-json-btn" class="button" aria-label="Open document"
+                data-tooltip="Open…" data-kbd="mod O"><span class="icon i-open"></span></button>
+            <button type="button" id="download-json" class="button" aria-label="Save document"
+                data-tooltip="Save as JSON" data-kbd="mod S"><span class="icon i-save"></span></button>
+            <div class="hline" role="separator"></div>
+            <button type="button" id="add-entity" class="button button-accent" aria-label="Add entity"
+                data-tooltip="Add entity" data-kbd="E"><span class="icon i-entity"></span><span class="button-label">Entity</span></button>
+            <div class="hline" role="separator"></div>
+            <button type="button" id="undo-btn" class="button" aria-label="Undo"
+                data-tooltip="Undo" data-kbd="mod Z"><span class="icon i-undo"></span></button>
+            <button type="button" id="redo-btn" class="button" aria-label="Redo"
+                data-tooltip="Redo" data-kbd="mod ⇧ Z"><span class="icon i-redo"></span></button>
+            <div class="hline" role="separator"></div>
+            <button type="button" id="fit-content" class="button" aria-label="Fit to content"
+                data-tooltip="Fit to content" data-kbd="⇧ 1"><span class="icon i-fit"></span></button>
+        </nav>
+
+        <div class="topbar-actions">
+            <button type="button" id="export-png" class="btn btn-primary" aria-label="Export image"
+                data-tooltip="Export image" data-kbd="mod E"><span class="icon i-export"></span><span class="button-label">Export</span></button>
+        </div>
+    </header>
+
+    <div class="panel toolbar zoom" aria-label="Zoom">
+        <button type="button" class="button" id="decrease-zoom" aria-label="Zoom out"
+            data-tooltip="Zoom out" data-kbd="−"><span class="icon i-zoom-out"></span></button>
+        <div id="zoom-text" role="button" tabindex="0" data-tooltip="Reset to 100%" data-kbd="⇧ 0">100%</div>
+        <button type="button" class="button" id="increase-zoom" aria-label="Zoom in"
+            data-tooltip="Zoom in" data-kbd="+"><span class="icon i-zoom-in"></span></button>
+    </div>
+
+    <button type="button" id="help-btn" class="panel help-btn" aria-label="Help and shortcuts"
+        aria-expanded="false" aria-controls="help-panel" data-tooltip="Help & shortcuts" data-kbd="?">
+        <span class="icon i-help"></span>
+    </button>
+
+    <button type="button" id="back-to-content" style="display: none;">Back to content</button>
+
+    <aside id="help-panel" class="panel help-panel" hidden aria-label="Help">
+        <div class="help-header">
+            <h2>Quick reference</h2>
+            <button type="button" class="icon-btn" id="help-close" aria-label="Close help"><span class="icon i-close"></span></button>
+        </div>
+        <div class="help-scroll">
+            <section>
+                <h3>Interactions</h3>
+                <dl class="help-list">
+                    <div><dt>Rename a shape</dt><dd>Double-click</dd></div>
+                    <div><dt>Shape options</dt><dd>Right-click · long-press</dd></div>
+                    <div><dt>Create a relationship</dt><dd>Drop entity on entity</dd></div>
+                    <div><dt>Change cardinality</dt><dd>Click or scroll label</dd></div>
+                    <div><dt>Total participation</dt><dd>Click a line</dd></div>
+                    <div><dt>Pan · zoom</dt><dd>Drag · scroll</dd></div>
+                </dl>
+            </section>
+            <section class="help-keyboard">
+                <h3>Keyboard</h3>
+                <dl class="help-list">
+                    <div><dt>Add entity</dt><dd><kbd>E</kbd></dd></div>
+                    <div><dt>Undo</dt><dd><kbd class="mod">Ctrl</kbd><kbd>Z</kbd></dd></div>
+                    <div><dt>Redo</dt><dd><kbd class="mod">Ctrl</kbd><kbd>⇧</kbd><kbd>Z</kbd></dd></div>
+                    <div><dt>Open · save</dt><dd><kbd class="mod">Ctrl</kbd><kbd>O</kbd> <kbd class="mod">Ctrl</kbd><kbd>S</kbd></dd></div>
+                    <div><dt>Export image</dt><dd><kbd class="mod">Ctrl</kbd><kbd>E</kbd></dd></div>
+                    <div><dt>Fit to content</dt><dd><kbd>⇧</kbd><kbd>1</kbd></dd></div>
+                    <div><dt>Zoom in · out · 100%</dt><dd><kbd>+</kbd><kbd>−</kbd><kbd>⇧</kbd><kbd>0</kbd></dd></div>
+                </dl>
+            </section>
+            <section>
+                <h3>Notation</h3>
+                <ul class="legend">
+                    <li><svg viewBox="0 0 44 24" aria-hidden="true"><rect x="3" y="4" width="38" height="16" rx="4" fill="#FFD233" stroke="#D9A400"/></svg>Entity</li>
+                    <li><svg viewBox="0 0 44 24" aria-hidden="true"><rect x="3" y="4" width="38" height="16" rx="4" fill="#FFD233" stroke="#7A5C00"/><rect x="6" y="7" width="32" height="10" rx="2" fill="none" stroke="#7A5C00"/></svg>Weak entity</li>
+                    <li><svg viewBox="0 0 44 24" aria-hidden="true"><path d="M22 3L41 12L22 21L3 12Z" fill="#C6F2CE" stroke="#5DB67A" stroke-linejoin="round"/></svg>Relationship</li>
+                    <li><svg viewBox="0 0 44 24" aria-hidden="true"><path d="M22 3L41 12L22 21L3 12Z" fill="#C6F2CE" stroke="#2F6E44" stroke-linejoin="round"/><path d="M22 7L32.5 12L22 17L11.5 12Z" fill="none" stroke="#2F6E44" stroke-linejoin="round"/></svg>Identifying relationship</li>
+                    <li><svg viewBox="0 0 44 24" aria-hidden="true"><ellipse cx="22" cy="12" rx="19" ry="9" fill="#74C9FF" stroke="#2F9BDB"/></svg>Attribute</li>
+                    <li><svg viewBox="0 0 44 24" aria-hidden="true"><path d="M3 9H41M3 15H41" stroke="#a1a1aa" stroke-width="2" stroke-linecap="round"/></svg>Total participation</li>
+                    <li><span class="legend-text"><u>id</u></span>Primary key</li>
+                    <li><span class="legend-text"><u class="dashed">no</u></span>Partial key</li>
+                </ul>
+            </section>
+        </div>
+    </aside>
+
+    <div id="contextmenu" tabindex="-1" role="menu">
+        <div class="menu-label" id="contextmenu-label"></div>
+        <div class="item" role="menuitem" id="add-attribute-button">Add Attribute</div>
+        <div class="item" role="menuitem" id="add-recursive-relation-button">Add Recursive Relation</div>
+        <div class="item" role="menuitem" id="set-primary-key">Set as primary key</div>
+        <div class="item" role="menuitem" id="toggle-partial-key">Set as partial key</div>
+        <div class="item" role="menuitem" id="toggle-weak-entity">Mark as weak entity</div>
+        <div class="item" role="menuitem" id="toggle-identifying-relation">Mark as identifying relation</div>
+        <div class="menu-sep" role="separator"></div>
+        <div class="item danger" role="menuitem" id="delete-button">Delete</div>
+    </div>
+
+    <div id="tooltip" role="tooltip" hidden></div>
+
     <script type="module" src="index.ts"></script>
+
     <div id="modal" tabindex="-1">
         <div class="modal-backdrop" id="modal-backdrop"></div>
         <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -54,51 +146,65 @@
             <p class="modal-text"></p>
             <div class="modal-control"></div> <!-- placeholder for control -->
             <div class="modal-actions">
-                <button class="btn cancel" id="modal-cancel">Cancel</button>
-                <button class="btn confirm" id="modal-confirm">Confirm</button>
+                <button type="button" class="btn btn-ghost cancel" id="modal-cancel">Cancel</button>
+                <button type="button" class="btn btn-primary confirm" id="modal-confirm">Confirm</button>
             </div>
         </div>
     </div>
+
     <div id="export-modal" tabindex="-1">
         <div class="modal-backdrop" id="export-backdrop"></div>
-        <div class="modal-content" role="dialog">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="export-title">
+            <div class="export-header">
+                <div>
+                    <h2 class="modal-title" id="export-title">Export</h2>
+                    <p class="export-subtitle">Download the diagram as an image or vector graphic.</p>
+                </div>
+                <button type="button" class="icon-btn" id="export-close" aria-label="Close"><span class="icon i-close"></span></button>
+            </div>
             <div class="export-body">
                 <div class="image">
-                    <img class="export-image checkered" src="" width="520" height="300" alt="Export Preview">
+                    <img class="export-image checkered" src="" width="520" height="300" alt="Export preview">
                 </div>
                 <div class="export-options">
-                    <h2 class="modal-title">Export Settings</h2>
                     <div class="export-row">
-                        <span>Transparent</span>
+                        <label for="opt-transparent">
+                            Transparent background
+                            <span class="export-hint">PNG &amp; WEBP</span>
+                        </label>
                         <label class="switch">
                             <input type="checkbox" id="opt-transparent">
                             <span class="slider"></span>
                         </label>
                     </div>
                     <div class="export-row">
-                        <span>Skalierung</span>
+                        <span>
+                            Scale
+                            <span class="export-hint">Resolution multiplier</span>
+                        </span>
                         <div class="segmented-control small" id="opt-scale">
                             <div class="indicator"></div>
-                            <div class="segment" data-value="1">1x</div>
-                            <div class="segment" data-value="2">2x</div>
-                            <div class="segment active" data-value="3">3x</div>
+                            <div class="segment" data-value="1">1×</div>
+                            <div class="segment" data-value="2">2×</div>
+                            <div class="segment active" data-value="3">3×</div>
                         </div>
                     </div>
                     <div class="export-row export-row-quality">
-                        <span>
-                            Qualität
-                            <span class="quality-hint">(nur WEBP &amp; JPEG)</span>
-                        </span>
+                        <label for="opt-quality">
+                            Quality
+                            <span class="export-hint quality-hint">WEBP &amp; JPEG</span>
+                        </label>
                         <div class="quality-control">
                             <input type="range" id="opt-quality" min="50" max="100" step="1" value="92">
                             <span class="quality-value" id="opt-quality-value">92%</span>
                         </div>
                     </div>
+                    <p class="export-section-label">Download as</p>
                     <div class="export-actions">
-                        <button class="btn" data-format="png">PNG</button>
-                        <button class="btn" data-format="webp">WEBP</button>
-                        <button class="btn" data-format="jpeg">JPEG</button>
-                        <button class="btn" data-format="svg">SVG</button>
+                        <button type="button" class="btn" data-format="png"><span class="fmt">PNG</span><span class="fmt-desc">Lossless</span></button>
+                        <button type="button" class="btn" data-format="webp"><span class="fmt">WEBP</span><span class="fmt-desc">Small file</span></button>
+                        <button type="button" class="btn" data-format="jpeg"><span class="fmt">JPEG</span><span class="fmt-desc">Universal</span></button>
+                        <button type="button" class="btn" data-format="svg"><span class="fmt">SVG</span><span class="fmt-desc">Vector</span></button>
                     </div>
                 </div>
             </div>

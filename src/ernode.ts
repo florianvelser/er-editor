@@ -9,8 +9,19 @@ const SCALE_ANIMATION_DURATION = 200;
 // visible on top of the filled shape.
 const DOUBLE_BORDER_INSET = 6;
 const DOUBLE_BORDER_STROKE_WIDTH = 1.5;
-const ENTITY_BORDER_COLOR = "#8a6d00";
-const RELATIONSHIP_BORDER_COLOR = "#4f8a4f";
+const ENTITY_BORDER_COLOR = "#7A5C00";
+const RELATIONSHIP_BORDER_COLOR = "#2F6E44";
+
+// Diagram palette. Kept in sync with the notation legend in index.html.
+// Every shape gets a hairline outline in a deeper tone of its fill so it
+// reads crisply on both the dotted canvas and a white export background.
+const OUTLINE_WIDTH = 1.25;
+const LABEL_COLOR = "#18181b";
+const PALETTE = {
+    entity: { fill: "#FFD233", highlight: "#F5C400", outline: "#D9A400" },
+    attribute: { fill: "#74C9FF", highlight: "#5BBDFA", outline: "#2F9BDB" },
+    relationship: { fill: "#C6F2CE", highlight: "#AEE8BA", outline: "#5DB67A" }
+} as const;
 const RELATIONSHIP_HEIGHT = 80;
 
 /** Points of a diamond centred at the origin. */
@@ -155,7 +166,9 @@ export class ERNode implements d3.SimulationNodeDatum {
             .attr("x", -60).attr("y", -30)
             .attr("width", 120).attr("height", 60)
             .attr("rx", 10).attr("ry", 10)
-            .attr("fill", "#ffcc00");
+            .attr("fill", PALETTE.entity.fill)
+            .attr("stroke", PALETTE.entity.outline)
+            .attr("stroke-width", OUTLINE_WIDTH);
         if (this.weak) {
             // Weak entity: double rectangle.
             outer.attr("stroke", ENTITY_BORDER_COLOR).attr("stroke-width", DOUBLE_BORDER_STROKE_WIDTH);
@@ -176,7 +189,10 @@ export class ERNode implements d3.SimulationNodeDatum {
         const outer = selection.append("polygon")
             .attr("class", "shape")
             .attr("points", diamondPoints(defaultW / 2, defaultH / 2))
-            .attr("fill", "#ccffcc");
+            .attr("fill", PALETTE.relationship.fill)
+            .attr("stroke", PALETTE.relationship.outline)
+            .attr("stroke-width", OUTLINE_WIDTH)
+            .attr("stroke-linejoin", "round");
         if (this.identifying) {
             // Identifying relationship: double diamond.
             outer.attr("stroke", RELATIONSHIP_BORDER_COLOR).attr("stroke-width", DOUBLE_BORDER_STROKE_WIDTH)
@@ -197,7 +213,9 @@ export class ERNode implements d3.SimulationNodeDatum {
         selection.append("ellipse")
             .attr("cx", 0).attr("cy", 0)
             .attr("rx", 50).attr("ry", 25)
-            .attr("fill", "#66ccff");
+            .attr("fill", PALETTE.attribute.fill)
+            .attr("stroke", PALETTE.attribute.outline)
+            .attr("stroke-width", OUTLINE_WIDTH);
     }
 
     /**
@@ -228,6 +246,7 @@ export class ERNode implements d3.SimulationNodeDatum {
             .style("align-items", "center")
             .style("justify-content", "center")
             .style("font-size", "14px")
+            .style("color", LABEL_COLOR)
             .style("text-align", "center")
             .style("overflow", "visible")
             .style("user-select", "none")
@@ -335,15 +354,15 @@ export class ERNode implements d3.SimulationNodeDatum {
     }
 
     highlight(): void {
-        this.selection.select("rect.shape").attr("fill", "#e6b800");
-        this.selection.select("ellipse").attr("fill", "#5fbbe9");
-        this.selection.select("polygon.shape").attr("fill", "#b3e0b3");
+        this.selection.select("rect.shape").attr("fill", PALETTE.entity.highlight);
+        this.selection.select("ellipse").attr("fill", PALETTE.attribute.highlight);
+        this.selection.select("polygon.shape").attr("fill", PALETTE.relationship.highlight);
     }
 
     removeHighlight(): void {
-        this.selection.select("rect.shape").attr("fill", "#ffcc00");
-        this.selection.select("ellipse").attr("fill", "#66ccff");
-        this.selection.select("polygon.shape").attr("fill", "#ccffcc");
+        this.selection.select("rect.shape").attr("fill", PALETTE.entity.fill);
+        this.selection.select("ellipse").attr("fill", PALETTE.attribute.fill);
+        this.selection.select("polygon.shape").attr("fill", PALETTE.relationship.fill);
     }
 
     enableEditing(event?: Event, div?: d3.Selection<HTMLDivElement, unknown, null, undefined>): void {
@@ -502,22 +521,24 @@ export class ERNode implements d3.SimulationNodeDatum {
     }
 
     /**
-     * Marks the node as selected and displays a light grey frame.
+     * Marks the node as selected (drop target while dragging an entity onto
+     * another one) and displays a dashed frame around it.
      */
     select(): void {
         if (this.selection.select(".node-selection-border").node()) return;
         if (this.type === "entity") {
-            const gap = 4;
+            const gap = 5;
             this.selection.insert("rect", ":first-child")
                 .attr("class", "node-selection-border")
                 .attr("x", -(this.width as number) / 2 - gap)
                 .attr("y", -30 - gap)
-                .attr("rx", 12)
+                .attr("rx", 14)
                 .attr("width", (this.width as number) + gap * 2)
                 .attr("height", 60 + gap * 2)
-                .attr("stroke", "#a1a1a1")
-                .attr("stroke-width", 3)
-                .attr("fill", "none");
+                .attr("stroke", LABEL_COLOR)
+                .attr("stroke-width", 2)
+                .attr("stroke-dasharray", "6 4")
+                .attr("fill", "rgba(24, 24, 27, 0.04)");
         }
     }
 

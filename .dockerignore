@@ -1,0 +1,9 @@
+# Dependencies are installed inside the image via `npm ci`; copying the host's
+# node_modules over them mixes package versions and native bindings.
+node_modules
+dist
+coverage
+.git
+.github
+*.log
+.env*

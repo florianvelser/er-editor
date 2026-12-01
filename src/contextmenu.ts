@@ -42,6 +42,14 @@ export class Contextmenu {
         weakBtn.textContent = node.weak ? "Mark as regular entity" : "Mark as weak entity";
         identifyingBtn.textContent = node.identifying ? "Mark as regular relation" : "Mark as identifying relation";
 
+        const label = document.getElementById("contextmenu-label");
+        if (label) {
+            const kind = isEntity ? (node.weak ? "Weak entity" : "Entity")
+                : isRelationship ? (node.identifying ? "Identifying relationship" : "Relationship")
+                : "Attribute";
+            label.textContent = kind;
+        }
+
         this.contextnode = node;
         const menu = this.element;
         menu.style.display = "block";

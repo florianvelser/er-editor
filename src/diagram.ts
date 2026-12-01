@@ -8,6 +8,7 @@ import { Contextmenu } from "./contextmenu";
 import { ERDiagramImageRenderer, type DiagramLike } from "./renderer";
 import { SelectModal } from "./modal";
 import type { StateSnapshot, DiagramBBox, Anchor } from "./types";
+import { LINK_COLOR } from "./theme";
 
 // Unused, but kept to mirror the original app's icon preloading glob.
 import.meta.glob("/icons/*.svg", { eager: true, query: "?url", import: "default" });
@@ -370,7 +371,7 @@ export class ERDiagram implements DiagramLike {
         rails.enter().append(tag as any)
             .attr('class', 'link link-rail')
             .attr('fill', 'none')
-            .attr('stroke', '#999')
+            .attr('stroke', LINK_COLOR)
             .attr('stroke-width', 2)
             .attr('stroke-linecap', 'round');
 
