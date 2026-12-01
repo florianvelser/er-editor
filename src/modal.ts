@@ -233,6 +233,7 @@ export class ExportModal {
 
     private _attachEvents(): void {
         this.backdrop.addEventListener("click", () => this._close(null));
+        this.modal.querySelector("#export-close")?.addEventListener("click", () => this._close(null));
         this.formatButtons.forEach(btn => btn.addEventListener("click", () => {
             const format = btn.dataset.format as string;
             this._close(this._gatherOptions(format));

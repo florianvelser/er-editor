@@ -3,6 +3,7 @@ import d3SvgToPng from "d3-svg-to-png";
 import opentype from "opentype.js";
 import interFontUrl from "./fonts/Inter_28pt-Regular.ttf";
 import type { DiagramBBox } from "./types";
+import { LINK_COLOR } from "./theme";
 
 /**
  * Toggles the "Created with erditor" watermark added to exported images/SVGs.
@@ -17,6 +18,39 @@ const WATERMARK_ENABLED = false;
 export interface DiagramLike {
     svg: d3.Selection<SVGSVGElement, unknown, any, any>;
     getDiagramBBox(): DiagramBBox;
+}
+
+/**
+ * The export clone has to be in the document so the browser computes its
+ * styles, but it must never become visible. It is not hidden via its own
+ * styles, because d3-svg-to-png inlines the clone's computed styles into the
+ * exported image (opacity/visibility would end up in the file). Instead it
+ * lives in an off-screen host that only uses non-inherited properties.
+ */
+const OFFSCREEN_HOST_ID = "export-offscreen-host";
+
+function mountOffscreen(svg: SVGSVGElement): void {
+    let host = document.getElementById(OFFSCREEN_HOST_ID);
+    if (!host) {
+        host = document.createElement("div");
+        host.id = OFFSCREEN_HOST_ID;
+        host.setAttribute("aria-hidden", "true");
+        Object.assign(host.style, {
+            position: "fixed",
+            left: "-100000px",
+            top: "0",
+            width: "0",
+            height: "0",
+            overflow: "hidden"
+        });
+        document.body.appendChild(host);
+    }
+    host.appendChild(svg);
+}
+
+function unmountOffscreen(): void {
+    document.getElementById("clonedSvg")?.remove();
+    document.getElementById(OFFSCREEN_HOST_ID)?.remove();
 }
 
 /**
@@ -76,7 +110,7 @@ export class ERDiagramImageRenderer {
 
         // Temporarily assign an ID to the cloned SVG and add it to the document.
         clonedSvg.setAttribute("id", "clonedSvg");
-        document.body.appendChild(clonedSvg);
+        mountOffscreen(clonedSvg);
 
         // Trigger conversion of the SVG to PNG.
         d3SvgToPng("#clonedSvg", this.projectName, {
@@ -91,7 +125,7 @@ export class ERDiagramImageRenderer {
         });
 
         // Remove the temporary cloned SVG from the document.
-        document.getElementById("clonedSvg")!.remove();
+        unmountOffscreen();
     }
 
     async exportImageUrl(format = "png", quality = 1.0, scale = 1): Promise<string> {
@@ -115,7 +149,7 @@ export class ERDiagramImageRenderer {
 
         // Temporarily assign an ID to the cloned SVG and add it to the document.
         clonedSvg.setAttribute("id", "clonedSvg");
-        document.body.appendChild(clonedSvg);
+        mountOffscreen(clonedSvg);
 
         // Trigger conversion of the SVG to PNG.
         const url = await d3SvgToPng("#clonedSvg", this.projectName, {
@@ -127,7 +161,7 @@ export class ERDiagramImageRenderer {
             background: "transparent"
         });
 
-        document.getElementById("clonedSvg")!.remove();
+        unmountOffscreen();
 
         return url;
     }
@@ -171,7 +205,7 @@ export class ERDiagramImageRenderer {
         // 4) Linien‐Styling
         clonedSvg.querySelectorAll("line").forEach(line => {
             line.setAttribute("stroke-linecap", "round");
-            line.setAttribute("stroke", "#999");
+            line.setAttribute("stroke", LINK_COLOR);
         });
 
         if (WATERMARK_ENABLED) {
